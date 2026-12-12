@@ -1,0 +1,10 @@
+Extraction method (reproducible)
+================================
+1. Authenticated session to https://exam.sanand.workers.dev/tds-2026-09-ga6 (Google sign-in).
+2. Poll GET /night-chart-status until {"active":true}.
+3. GET /questionData?email=&quizSign=&questionId=q-night-chart-server -> interactive chart.
+4. Parse the chart's embedded data (JSON in page) to read the assignment ID and the
+   exact revenue per date code (D01, D02, ...), as whole-dollar integers.
+5. Write report.json = {"assignment": ID, "values": {"D01": int, ...}} and commit with
+   README.md and extract.txt, then submit the commit permalink to /night-chart-submit.
+Agent code: local Playwright watcher attached to a clean Chromium over CDP.
