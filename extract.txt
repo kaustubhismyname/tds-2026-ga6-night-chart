@@ -1,10 +1,31 @@
 Extraction method (reproducible)
 ================================
-1. Authenticated session to https://exam.sanand.workers.dev/tds-2026-09-ga6 (Google sign-in).
-2. Poll GET /night-chart-status until {"active":true}.
-3. GET /questionData?email=&quizSign=&questionId=q-night-chart-server -> interactive chart.
-4. Parse the chart's embedded data (JSON in page) to read the assignment ID and the
-   exact revenue per date code (D01, D02, ...), as whole-dollar integers.
-5. Write report.json = {"assignment": ID, "values": {"D01": int, ...}} and commit with
-   README.md and extract.txt, then submit the commit permalink to /night-chart-submit.
-Agent code: local Playwright watcher attached to a clean Chromium over CDP.
+Assignment baa2b67bf9d4913f45583886 — chart type "line", 12 points (D01..D12).
+
+1. Hold an authenticated browser session to
+   https://exam.sanand.workers.dev/tds-2026-09-ga6 (Google sign-in), using a clean
+   Chromium driven over CDP (Playwright connectOverCDP) so no automation fingerprint
+   is added to the signed-in profile.
+2. Poll GET /night-chart-status every 30s until it returns {"active":true}.
+3. GET /questionData?email=&quizSign=&questionId=q-night-chart-server
+   -> the interactive chart HTML. Read the assignment ID from the
+   "Assignment ID:" <code> element.
+4. The chart embeds a module script containing
+   {"type":..., "points":[{"label","bucket","image"}, ...]}.
+   IMPORTANT: "bucket" is only the rounded axis estimate (the plot maps 13px = $5,000),
+   NOT the answer. The exact whole-dollar figure is rendered as digits inside each
+   point's "image", a 96x33 8-bit grayscale PNG data URI shown in the tooltip.
+   So the values cannot be scraped as numbers; they must be read from the images.
+5. Decode each point's base64 PNG to out/vals/<label>.png. Render all 12 into one
+   sheet in the browser at ~3x with image-rendering:pixelated and increased contrast,
+   screenshot it, and read the digits (see src/render-vals.mjs).
+6. Verify before publishing, two independent ways:
+   a. Axis cross-check: round(value / 5000) must equal that point's "bucket".
+      All 12 agreed.
+   b. Re-read: render a second sheet at a different scale, inverted, in reverse
+      order, and read again (src/render-vals2.mjs). Both readings matched on all 12.
+7. Write report.json = {"assignment": ID, "values": {"D01": int, ...}} and commit it
+   together with README.md and extract.txt, then submit the commit permalink.
+
+No tokens, sign-in links or student emails are published; quizSign is harvested from
+live page traffic at submit time and never written to disk or logged.
